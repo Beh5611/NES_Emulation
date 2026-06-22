@@ -6,6 +6,9 @@
 #include "memory.h"
 #include <raylib.h>
 
+class Cartridge;
+class PPUBus;
+
 typedef union{
     struct {
     //  Vblank NMI enable (0: off, 1: on)
@@ -70,15 +73,16 @@ typedef union{
 
 } PPUStatus;
 
-
-
 class PPU: public IMemory{
-       
-
+    private:
+        PPUBus* ppu_bus;
+        Cartridge* cartridge;
     
     public:
         PPU();
-        uint8_t vram[16 * 1024];
+        void connect_cartridge(Cartridge* cart);
+        uint8_t vram[4 * 1024];  // 4KB for nametables (actually 2KB, mirrored)
+        uint8_t palette_ram[32];  // 32 bytes for palette (mirrored)
         uint8_t spr_ram[256];
         PPUCtrl ppu_ctrl;
         PPUMask ppu_mask;
@@ -149,6 +153,7 @@ class PPU: public IMemory{
         void write(uint16_t addr, uint8_t data) override;
         void cycle();
         void generate_background();
+        Color get_palette_color(uint8_t palette_index);
 
 };
 

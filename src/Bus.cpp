@@ -32,10 +32,33 @@ uint8_t Bus::read(uint16_t addr)
 
 void Bus::write(uint16_t addr, uint8_t data)
 {   
-    if(addr <= 0x2000){
+    if(addr <= 0x1FFF){
         ram.write(addr & 0x07FF, data);
     }
-
+    else if(0x2000 <= addr && addr <= 0x3FFF){
+        // PPU registers (mirrored every 8 bytes)
+        ppu.write(addr, data);
+    }
+    else if(0x4000 <= addr && addr <= 0x4017){
+        // APU and I/O registers
+        // TODO: Implement APU
+    }
+    else if(0x4018 <= addr && addr <= 0x401F){
+        // APU and I/O test registers
+        // TODO: Implement
+    }
+    else if(0x4020 <= addr && addr <= 0x5FFF){
+        // Cartridge space (expansion ROM)
+        // TODO: Handle if needed
+    }
+    else if(0x6000 <= addr && addr <= 0x7FFF){
+        // Cartridge RAM
+        // TODO: Handle if needed
+    }
+    else if(0x8000 <= addr && addr <= 0xFFFF){
+        // Cartridge PRG ROM (read-only, but some mappers allow writes)
+        // TODO: Handle mapper writes if needed
+    }
 
     return;
 }

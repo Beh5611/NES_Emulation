@@ -10,58 +10,59 @@
 #include "p6502.h"
 #include "ppu.h"
 
-int main(){
+int main() {
+    const int screenWidth = 512;  // Scale 2x
+    const int screenHeight = 480;
 
-    const int screenWidth = 800;
-    const int screenHeight = 450;
-    
-    std::string nes_game = "nestest.nes"; // "./Donkey Kong (World) (Rev 1).nes"
+    InitWindow(screenWidth, screenHeight, "NES Emulator - Donkey Kong");
+    SetTargetFPS(60);
+
+    // --- Setup PPU and Cartridge ---
+    std::string nes_game = "Donkey Kong (World) (Rev 1).nes";
     Cartridge* cartridge = new Cartridge(nes_game);
     Bus* bus = new Bus();
-    PPU ppu = PPU();
     bus->cartridge = cartridge;
+    bus->ppu.connect_cartridge(cartridge);
 
-    P6502 cpu = P6502(bus);
-    cpu.pc = 0xC000;
-    
+    // Initialize CPU
+    P6502 cpu(bus);
+    cpu.reset();
 
+    // --- Create NES texture ---
+    Image nes_image = GenImageColor(256, 240, BLANK);  // blank image
+    Texture2D nes_texture = LoadTextureFromImage(nes_image);
+    UnloadImage(nes_image); // image no longer needed
 
-    // running nestest.nes loop 
+    // --- Main loop ---
+    while (!WindowShouldClose()) {
 
-    // while (1){
-    //     cpu.log_state();
-    //     cpu.cycle();
-    // }
+        // --- Run CPU & PPU for some cycles ---
+        for (int i = 0; i < 100; i++) {
+            cpu.cycle();
+            bus->ppu.cycle();
+            bus->ppu.cycle();
+            bus->ppu.cycle();
+        }
 
-    InitWindow(screenWidth, screenHeight, "raylib [core] example - basic window");
+        // --- Generate background frame ---
+        bus->ppu.generate_background();
 
-    SetTargetFPS(60);               // Set our game to run at 60 frames-per-second
-    //--------------------------------------------------------------------------------------
+        // --- Update NES texture efficiently ---
+        UpdateTexture(nes_texture, bus->ppu.frame_buffer);
 
-    // Main game loop
-    while (!WindowShouldClose())    // Detect window close button or ESC key
-    {
-        // Update
-        //----------------------------------------------------------------------------------
-        // TODO: Update your variables here
-        //----------------------------------------------------------------------------------
-
-        // Draw
-        //----------------------------------------------------------------------------------
+        // --- Draw ---
         BeginDrawing();
+        ClearBackground(BLACK);
 
-            ClearBackground(RAYWHITE);
-            ppu.generate_background();
-            DrawText("Congrats! You created your first window!", 190, 200, 20, LIGHTGRAY);
+        // Draw NES texture scaled
+        DrawTextureEx(nes_texture, {0,0}, 0.0f, 2.0f, WHITE);
 
         EndDrawing();
-        //----------------------------------------------------------------------------------
     }
 
-    // De-Initialization
-    //--------------------------------------------------------------------------------------
-    CloseWindow();        // Close window and OpenGL context
-    //--------------------------------------------------------------------------------------
+    // Cleanup
+    UnloadTexture(nes_texture);
+    CloseWindow();
 
     return 0;
 }
